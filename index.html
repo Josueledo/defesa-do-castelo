@@ -752,7 +752,6 @@ const UP={
   tower:{tab:'def',cur:'c',name:'Torres arqueiras',icon:'tower',desc:'Até 4 torres; depois treinam e atiram mais forte',cost:g(100,1.7),fx:l=>l<4?(l+' torre'+(l===1?'':'s')):'4 torres · dano x'+(1+.3*(l-4)).toFixed(1)},
   // ECONOMIA (moedas)
   gold:{tab:'eco',cur:'c',name:'Renda',icon:'coin',desc:'Mais moedas por monstro',cost:g(35,1.4),fx:l=>'+'+(l*12)+'%'},
-  xp:{tab:'eco',cur:'c',name:'Aprendiz rápido',icon:'book',desc:'Sobe de nível mais rápido na partida',max:15,cost:g(40,1.42),fx:l=>'+'+(l*6)+'% de XP'},
   bonus:{tab:'eco',cur:'c',name:'Prêmio de wave',icon:'stack',desc:'Bônus de moedas ao fim de cada wave',cost:g(45,1.4),fx:l=>'+'+(l*25)+'%'},
   gemfind:{tab:'eco',cur:'c',name:'Caçador de gemas',icon:'gem',desc:'Mais gemas ao fim da partida',cost:g(60,1.5),fx:l=>'+'+(l*10)+'%'},
   // ESPECIAIS (gemas): agem sozinhos durante a partida
@@ -916,9 +915,11 @@ function initSpecials(){
   sp={star:starCdAt(U('starrain'))*0.5,light:lightCdAt(U('lightning'))*0.5,meteor:meteorCdAt(U('meteor'))*0.5,frost:frostCdAt(U('frost'))*0.5,sh:shieldMax(),shCd:0,inv:0};
   birdCd=[0,0,0,0,0,0];towerCd=[0,0,0,0];
 }
+const MOB_ORDER=[['slime',1,10],['goblin',2,6],['spider',3,5],['bat',5,5],['skel',7,5],['snake',9,4],['imp',11,4],['archer',13,3],['soldier',15,4],['bee',17,5],['golem',19,3],['cactus',21,3],['knight',23,3],['orc',25,3],['plant',27,3],['turtle',29,3],['guard',31,3],['mage',33,3],['ghost',35,4],['skelwar',37,3],['necro',40,2],['ogre',43,2],['cavalry',46,2]];
 function buildWave(w){
   const n=Math.min(6+w*2,50), list=[];
-  const wts=[['slime',10],['goblin',w>=2?5:0],['bat',w>=3?5:0],['spider',w>=3?4:0],['skel',w>=4?5:0],['snake',w>=4?4:0],['golem',w>=5?3+w*0.15:0],['imp',w>=5?4:0],['archer',w>=5?3:0],['soldier',w>=5?4:0],['bee',w>=6?5:0],['knight',w>=6?3:0],['cactus',w>=6?3:0],['orc',w>=7?3:0],['plant',w>=7?3:0],['turtle',w>=7?3:0],['guard',w>=8?3:0],['mage',w>=8?3:0],['ghost',w>=8?4:0],['skelwar',w>=9?3:0],['necro',w>=10?2:0],['ogre',w>=11?2:0],['cavalry',w>=12?2:0]];
+  // cada monstro novo entra mais tarde e aparece aos poucos (poucos no início, mais depois)
+  const wts=MOB_ORDER.map(([t,u,base])=>{const k=w-u;return[t,k<0?0:base*Math.min(1,0.15+0.2*k)]});
   const tot=wts.reduce((a,b)=>a+b[1],0);
   for(let i=0;i<n;i++){let r=Math.random()*tot;for(const[t,v]of wts){if((r-=v)<0){list.push(t);break}}}
   if(isBossWave()){const b=Math.floor(w/10)+1,bt=['skelking','boss','king'][Math.floor(w/5)%3];for(let i=0;i<b;i++)list.push(bt)}
@@ -955,7 +956,7 @@ function hurt(m,amt,show,col,big,tag){
 }
 function dot(m,amt,tag){if(m.dead)return;m.hp-=amt*mulOf(TYPES[m.type],tag||'phys');if(m.hp<=0)kill(m)}
 function gainXp(x){
-  S.xp+=x*(1+0.06*U('xp'));let need=xpNeed(S.lvl);
+  S.xp+=x;let need=xpNeed(S.lvl);
   while(S.xp>=need){S.xp-=need;S.lvl++;S.pend++;need=xpNeed(S.lvl)}
 }
 function kill(m){
@@ -1272,6 +1273,9 @@ const stg=()=>STAGES[Math.max(0,Math.min(STAGES.length,S.stage||1)-1)];
 const eff=()=>S.wave+stg().off;
 const isBossWave=()=>S.wave%5===0||(stg().waves>0&&S.wave===stg().waves);
 /* ---------- pintura dos mapas (luz vindo de cima-esquerda, volumes com gradiente) ---------- */
+// árvores nos mapas de batalha: troque para true para voltarem
+const SHOW_TREES=false;
+const TREE_KINDS=['tree','pine','snowpine','deadtree','stump'];
 const MAPS={
   campo:{g:['#93d653','#5aa93a'],soft:[['rgba(200,245,130,.45)',26],['rgba(40,115,30,.28)',22],['rgba(226,196,120,.55)',7]],tuft:['#3f8a2a','#a6e06a'],
     leaf:['#b2ec74','#5fae35','#2b6a1f'],leafO:'#1f4a16',rock:['#eef0f3','#a3a9b4','#5b626e'],moss:1,water:['#b4ecff','#4fb7f0','#1f6db5'],shore:'#c9a96b',
@@ -1451,7 +1455,7 @@ function paintMap(g,key,R,w,h,cx,cy,sc){
     g.strokeStyle=M.tuft[0];g.lineWidth=1.9*s;g.beginPath();g.moveTo(x-3*s,y-5*s);g.lineTo(x,y+2);g.lineTo(x+1*s,y-7*s);g.moveTo(x,y+2);g.lineTo(x+4*s,y-4*s);g.stroke();
     g.strokeStyle=M.tuft[1];g.lineWidth=1.1*s;g.beginPath();g.moveTo(x-2.4*s,y-4*s);g.lineTo(x-3*s,y-5*s);g.moveTo(x+.8*s,y-6*s);g.lineTo(x+1*s,y-7*s);g.stroke()}
   const items=[];
-  for(const[k,n,md]of M.items)for(let i=0;i<n;i++){const a=rnd()*TAU,d=md+rnd()*Math.max(10,R-md);items.push({k,x:Math.cos(a)*d,y:Math.sin(a)*d,s:.82+rnd()*.42,c:FLOWER_C[Math.floor(rnd()*4)]})}
+  for(const[k,n,md]of M.items){if(!SHOW_TREES&&TREE_KINDS.includes(k))continue;for(let i=0;i<n;i++){const a=rnd()*TAU,d=md+rnd()*Math.max(10,R-md);items.push({k,x:Math.cos(a)*d,y:Math.sin(a)*d,s:.82+rnd()*.42,c:FLOWER_C[Math.floor(rnd()*4)]})}}
   items.sort((a,b)=>(FLAT[b.k]?1:0)-(FLAT[a.k]?1:0)||a.y-b.y);
   for(const it of items){
     g.save();g.translate(it.x,it.y);g.scale(it.s,it.s);
@@ -2160,10 +2164,10 @@ function loadAll(){
       const b=defaultP();P=Object.assign(b,d,{best:Object.assign(b.best,d.best),set:Object.assign(b.set,d.set),up:Object.assign({},d.up),seen:Object.assign({},d.seen),cleared:Object.assign({},d.cleared),stars:Object.assign({},d.stars),stageBest:Object.assign({},d.stageBest)});
       if(d.set&&d.set.spd===undefined&&d.set.fast)P.set.spd=2;
       if(d.meta&&!d.up){ // migra a loja antiga
-        const m=d.meta,map={dmg:'dmg',hp:'castle',gold:'gold',xp:'xp',gem:'gemfind',wall:'wall',reroll:'reroll',extra:'extra'};
+        const m=d.meta,map={dmg:'dmg',hp:'castle',gold:'gold',gem:'gemfind',wall:'wall',reroll:'reroll',extra:'extra'};
         for(const k in map)if(m[k])P.up[map[k]]=Math.min(m[k],upMax(map[k]));
       }
-      delete P.meta;
+      delete P.meta;delete P.up.xp;
     }
   }catch(e){}
 }
