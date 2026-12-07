@@ -381,7 +381,7 @@ html.pink #app{filter:hue-rotate(225deg) saturate(1.15)}
       </div>
       <div class="hud-right">
         <div id="coins"><span class="coin"></span><b id="coinText">0</b></div>
-        <div id="scoreP"><span class="gi" data-ic="gem"></span><b id="scoreT">0 pts</b></div>
+        <div id="scoreP"><b id="scoreT">0 pts</b></div>
       </div>
     </div>
     <div id="banner"></div>
@@ -520,7 +520,7 @@ html.pink #app{filter:hue-rotate(225deg) saturate(1.15)}
 <script>
 (()=>{
 // MODO ROSA: troque para false para voltar às cores normais
-const PINK_MODE=true;
+const PINK_MODE=false;
 if(PINK_MODE)document.documentElement.classList.add('pink');
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
@@ -1279,9 +1279,9 @@ const stg=()=>STAGES[Math.max(0,Math.min(STAGES.length,S.stage||1)-1)];
 const eff=()=>S.wave+stg().off;
 const isBossWave=()=>S.wave%5===0||(stg().waves>0&&S.wave===stg().waves);
 /* ---------- pintura dos mapas (luz vindo de cima-esquerda, volumes com gradiente) ---------- */
-// árvores nos mapas de batalha: troque para true para voltarem
+// obstáculos nos mapas de batalha (árvores, pedras, lagos...): troque para true para voltarem
 const SHOW_TREES=false;
-const TREE_KINDS=['tree','pine','snowpine','deadtree','stump'];
+const TREE_KINDS=['tree','pine','snowpine','deadtree','stump','rock','bush','pond','fence','cactus','dune','bones','ice','reed','mush','lava','crack','spire','tomb','crystal','orb'];
 const MAPS={
   campo:{g:['#93d653','#5aa93a'],soft:[['rgba(200,245,130,.45)',26],['rgba(40,115,30,.28)',22],['rgba(226,196,120,.55)',7]],tuft:['#3f8a2a','#a6e06a'],
     leaf:['#b2ec74','#5fae35','#2b6a1f'],leafO:'#1f4a16',rock:['#eef0f3','#a3a9b4','#5b626e'],moss:1,water:['#b4ecff','#4fb7f0','#1f6db5'],shore:'#c9a96b',
